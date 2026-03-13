@@ -12,16 +12,10 @@ data:
         listen 80;
         server_name _;
 
-        # Redirect plain HTTP to HTTPS.
-        return 301 https://$host$request_uri;
-      }
-
-      server {
-        listen 443 ssl;
-        server_name _;
-
-        ssl_certificate /etc/nginx/tls/tls.crt;
-        ssl_certificate_key /etc/nginx/tls/tls.key;
+        location = /healthz {
+          return 200 "ok\n";
+          add_header Content-Type text/plain;
+        }
 
         location / {
           return 200 "Gateway is running. Use /apache or /nginx\n";
@@ -66,21 +60,14 @@ spec:
         image: nginx:1.27
         ports:
         - containerPort: 80
-        - containerPort: 443
         volumeMounts:
         - name: nginx-config
           mountPath: /etc/nginx/nginx.conf
           subPath: nginx.conf
-        - name: tls-certs
-          mountPath: /etc/nginx/tls
-          readOnly: true
       volumes:
       - name: nginx-config
         configMap:
           name: gateway-nginx-config
-      - name: tls-certs
-        secret:
-          secretName: gateway-tls
 ---
 apiVersion: v1
 kind: Service
@@ -94,7 +81,4 @@ spec:
   - name: http
     port: 80
     targetPort: 80
-  - name: https
-    port: 443
-    targetPort: 443
   type: LoadBalancer
